@@ -11,6 +11,7 @@ description: Reading the log lines, re-running a wave, what the final states mea
 | `event=stock_alerts.check skipped=locked` | another check still runs (or crashed less than 4 minutes ago) |
 | `event=stock_alerts.retention expired=X anonymised=Y` | the daily retention |
 | `stock alerts: request <pk> notified` | one alert sent |
+| `stock alerts: request dropped, the address waits for the maximum of variants` | a request over `STOCK_ALERTS_MAX_WAITING_PER_EMAIL`, answered 201, nothing stored |
 | `stock alerts: request <pk> alert delivery failed (attempt n)` | all retries of one send failed |
 
 Addresses are never logged, only row pks. `back` > 0 with `enqueued=0` means every waiting row of those SKUs is

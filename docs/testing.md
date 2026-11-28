@@ -17,7 +17,7 @@ In the entirius-zeno harness: `make module-test MODULE=entirius-django-stock-ale
 - `test_subscription_service.py` — consent time and text stored; same request → same row, any case of the address;
   second SKU → second row; in stock, unknown SKU, a configurable parent, closed channel, cap; re-subscribe after `notified` / `cancelled`;
   cancel idempotent; two concurrent subscribes → one row, two answers.
-- `test_public_api.py` — byte-identical 201 for new and existing; 409 `IN_STOCK`; 404; 429 `TOO_MANY_REQUESTS`;
+- `test_public_api.py` — byte-identical 201 for new, existing and over the cap (nothing stored, no email); 409 `IN_STOCK`; 404;
   400 for consent false or missing, bad e-mail, language, empty text; honeypot; channel without templates;
   cancel with a valid, repeated, tampered, other-channel and anonymised-row token; a forwarded IP list stored as no IP.
 - `test_access_keys.py` — without a key 401, a key of another scope 403, the key 201; cancel needs none.

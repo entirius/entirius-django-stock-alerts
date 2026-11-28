@@ -4,13 +4,12 @@
 
 """Public routes of the storefront: save a back-in-stock request, cancel it from the email link.
 
-Answers never tell whether the address already had a request: a new, an existing and a honeypot request get the
-same 201 body.
+Answers never tell whether the address already had a request: a new, an existing, a honeypot request and one over
+the per-address cap of waiting requests get the same 201 body.
 """
 
 import ipaddress
 import logging
-import uuid
 
 from django.db import transaction
 from django_utils.api.client_ip import get_client_ip
@@ -60,13 +59,6 @@ def _open_channel(channel_idx: str) -> None:
         raise NotFound("Unknown channel.") from None
 
 
-def _too_many() -> Response:
-    body = ErrorResponse(
-        error="TOO_MANY_REQUESTS", message="Too many waiting requests for this address.", debug_id=uuid.uuid4().hex[:8]
-    )
-    return Response(body.model_dump(), status=status.HTTP_429_TOO_MANY_REQUESTS)
-
-
 def _saved() -> Response:
     return Response(SubscribeResponse(status="saved").model_dump(), status=status.HTTP_201_CREATED)
 
@@ -101,7 +93,8 @@ class SubscribeView(APIView):
     @extend_schema(
         summary="Save a back-in-stock request",
         description=(
-            "One waiting request per address and variant: a repeated request answers the same 201. "
+            "One waiting request per address and variant: a repeated request answers the same 201, and so does a "
+            "request over the cap of waiting requests per address (nothing stored). "
             "Needs the channel key (X-API-KEY, scope stock_alerts.subscribe) where access is installed. "
             "Limited per client address and per e-mail address (429)."
         ),
@@ -116,7 +109,7 @@ class SubscribeView(APIView):
             403: OpenApiResponse(ErrorResponse, description="API key not valid for this route"),
             404: OpenApiResponse(ErrorResponse, description="Unknown channel or SKU"),
             409: OpenApiResponse(ErrorResponse, description="IN_STOCK: the variant can be bought now"),
-            429: OpenApiResponse(ErrorResponse, description="Throttled, or TOO_MANY_REQUESTS for the address"),
+            429: OpenApiResponse(ErrorResponse, description="Throttled per client or per address"),
         },
     )
     def post(self, request: Request, channel_idx: str) -> Response:
@@ -132,7 +125,8 @@ class SubscribeView(APIView):
         except subscription_service.InStock:
             raise InStockConflict from None
         except subscription_service.TooManyRequests:
-            return _too_many()
+            logger.info("stock alerts: request dropped, the address waits for the maximum of variants")
+            return _saved()
         if created and stock_settings.SIGNUP_EMAIL:
             transaction.on_commit(lambda: send_signup.delay(row.pk))
         return _saved()

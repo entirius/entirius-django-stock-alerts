@@ -1,6 +1,9 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
+import logging
+from unittest.mock import patch
+
 import pytest
 from django.core import signing
 
@@ -32,11 +35,23 @@ def test_unknown_sku_is_not_found(api, products, quantities):
     assert api.post(subscribe_url(), body(sku="NOPE"), format="json").status_code == 404
 
 
-def test_cap_reached(api, products, quantities, monkeypatch):
+def test_cap_reached_answers_the_same_201_and_stores_nothing(
+    api, products, quantities, monkeypatch, caplog, django_capture_on_commit_callbacks
+):
     monkeypatch.setattr(stock_settings, "MAX_WAITING_PER_EMAIL", 1)
-    api.post(subscribe_url(), body(), format="json")
-    response = api.post(subscribe_url(), body(sku=SKU_2), format="json")
-    assert (response.status_code, response.json()["error"]) == (429, "TOO_MANY_REQUESTS")
+    with (
+        patch("django_stock_alerts.tasks.send.send_signup.delay") as delay,
+        django_capture_on_commit_callbacks(execute=True),
+        caplog.at_level(logging.INFO),
+    ):
+        first = api.post(subscribe_url(), body(), format="json")
+        over_cap = api.post(subscribe_url(), body(sku=SKU_2), format="json")
+    assert (over_cap.status_code, over_cap.content) == (201, first.content) == (201, b'{"status":"saved"}')
+    row = Subscription.objects.get()
+    assert row.sku == SKU
+    delay.assert_called_once_with(row.pk)  # the first request's signup email only
+    assert "the address waits for the maximum of variants" in caplog.text
+    assert EMAIL not in caplog.text
 
 
 @pytest.mark.parametrize(

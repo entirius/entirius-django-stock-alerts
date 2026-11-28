@@ -10,8 +10,8 @@ looks the row up first and, when two requests race past the lookup, the loser's 
 it returns the winner's row: two fast clicks answer 201 twice and store one row. A closed request (`notified`,
 `cancelled`, `expired`) never blocks a new one.
 
-The answer is the same for a new and an existing request, and for a honeypot hit, so the API never tells whether an
-address already waits.
+The answer is the same for a new and an existing request, for a honeypot hit and for a request over the cap of
+waiting requests per address, so the API never tells whether an address already waits.
 
 ## Abuse without a captcha
 

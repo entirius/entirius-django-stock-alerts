@@ -12,7 +12,8 @@ First version: requests, public API, consent, GDPR, restock check, alert and sig
   `cancel_by_token`.
 - **Public API** — `POST api/stock-alerts/v2/<channel_idx>/subscriptions/` and `…/subscriptions/cancel/`: honeypot,
   throttles with fallback rates, channel key scope `stock_alerts.subscribe` where access is installed, 404 for a
-  channel without URL templates.
+  channel without URL templates. A request over the cap of waiting requests per address answers the same 201 as a
+  new one and stores nothing, sends no email (was 429 `TOO_MANY_REQUESTS`); the drop is logged without the address.
 - **Consent in agreements** — fixture `stock_alerts_agreement` (definition `stock-alerts`, informational); grant on
   a new request, withdrawal on the person's cancel or erasure.
 - **Checks** — templates without their placeholder (error), waiting channels without templates and an unpublished
