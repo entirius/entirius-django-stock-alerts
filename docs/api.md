@@ -27,13 +27,12 @@ access is installed.
 
 | Answer | When |
 |---|---|
-| `201 {"status": "saved"}` | a new request, an existing waiting one, or a filled honeypot (nothing stored) — the same bytes |
+| `201 {"status": "saved"}` | a new request, an existing waiting one, a filled honeypot or a request over `STOCK_ALERTS_MAX_WAITING_PER_EMAIL` waiting requests of the address in the channel (the last two: nothing stored, no email) — the same bytes |
 | `400 VALIDATION_ERROR` | body invalid |
 | `401` / `403` | no key / a key not valid for this scope and channel (access installed) |
 | `404 NOT_FOUND` | unknown SKU of the channel, a configurable parent (wait for one of its variants), or a channel without URL templates |
 | `409 IN_STOCK` | the variant can be bought now |
 | `429 RATE_LIMITED` | throttled per client or per address |
-| `429 TOO_MANY_REQUESTS` | the address waits for `STOCK_ALERTS_MAX_WAITING_PER_EMAIL` variants in the channel |
 
 ## Cancel a request
 
