@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 — 2026-11-29
 
 First version: requests, public API, consent, GDPR, restock check, alert and signup emails, retention.
 
