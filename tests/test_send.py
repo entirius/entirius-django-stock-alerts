@@ -4,6 +4,7 @@
 import threading
 import time
 from datetime import timedelta
+from decimal import Decimal
 from smtplib import SMTPException
 from unittest.mock import patch
 
@@ -11,6 +12,8 @@ import pytest
 from django.db import connection
 from django.utils import timezone
 from django_email.service.stock_alerts.available import StockAlertAvailableEmail
+from django_matrix.models import ProductPrice, ProductRepresentation
+from django_regional.models import Currency
 
 from django_stock_alerts.enums import CancelReason, Status
 from django_stock_alerts.tasks.check import check
@@ -43,6 +46,27 @@ def test_waiting_and_in_stock_sends_one_alert(claimed, quantities, mailbox):
     assert mailbox[0].to == [claimed.email]
     assert f"variant={SKU}" in mailbox[0].body
     assert mailbox[0].extra_headers["List-Unsubscribe"].startswith("<https://shop.example/pl/stock-alert/cancel?")
+
+
+@pytest.mark.parametrize("verified_only", [False, True])
+def test_alert_leaves_out_a_price_only_for_verified_customers(claimed, products, quantities, mailbox, verified_only):
+    quantities[SKU] = 1
+    products.default_currency, _ = Currency.objects.get_or_create(
+        iso3="PLN", defaults={"name_en": "Zloty", "name_pl": "Złoty"}
+    )
+    products.save()
+    ProductPrice.objects.create(
+        product_representation=ProductRepresentation.objects.get(sku=SKU),
+        currency=products.default_currency,
+        final_gross=Decimal("129.00"),
+        is_only_for_verified_user=verified_only,
+    )
+
+    assert run(claimed.pk) == "notified"
+
+    contents = [mailbox[0].body, *(content for content, _ in mailbox[0].alternatives)]
+    assert len(contents) == 2
+    assert ["129.00" in content for content in contents] == [not verified_only] * 2
 
 
 def test_already_notified_sends_nothing(claimed, quantities, mailbox):

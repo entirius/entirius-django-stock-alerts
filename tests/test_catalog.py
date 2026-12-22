@@ -140,12 +140,28 @@ def test_multiselect_value_is_joined(catalogue):
     assert catalog.describe(CHANNEL_IDX, SKU, "en").variant_line == "Size: M, Colour: red, blue"
 
 
-def test_price_of_the_request_country(catalogue):
+@pytest.fixture
+def german_price(catalogue):
     pln = Currency.objects.get(iso3="PLN")
     de, _ = Country.objects.get_or_create(
         iso2="DE", defaults={"iso3": "DEU", "name_en": "Germany", "name_pl": "Niemcy"}
     )
-    ProductPrice.objects.create(product_representation=catalogue, currency=pln, country=de, final_gross=Decimal("99"))
+    return ProductPrice.objects.create(
+        product_representation=catalogue, currency=pln, country=de, final_gross=Decimal("99")
+    )
 
+
+@pytest.mark.usefixtures("german_price")
+def test_price_of_the_request_country():
     assert catalog.describe(CHANNEL_IDX, SKU, "en", "de").price == "99.00"
+    assert catalog.describe(CHANNEL_IDX, SKU, "en", "fr").price == "129.00"
+
+
+def test_no_price_when_it_is_only_for_verified_customers(german_price):
+    """Nor the price of another country instead."""
+    german_price.is_only_for_verified_user = True
+    german_price.save()
+
+    card = catalog.describe(CHANNEL_IDX, SKU, "en", "de")
+    assert (card.name, card.price, card.currency) == ("Red T-shirt", None, None)
     assert catalog.describe(CHANNEL_IDX, SKU, "en", "fr").price == "129.00"

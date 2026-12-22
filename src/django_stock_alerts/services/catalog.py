@@ -59,7 +59,8 @@ def describe(channel_idx: str, sku: str, language: str, country: str = "") -> Pr
     """What the email shows; `None` when the variant is gone from the channel. A fixed number of queries.
 
     Price: the channel's default currency, the row of `country` (iso2) when there is one, else the one without a
-    country, else the first."""
+    country, else the first. That row flagged ``is_only_for_verified_user``: no price, an address is not a verified
+    customer; another country's price would be a wrong one."""
     t9ns = ProductT9N.objects.filter(language__iso2=language)
     variant_attributes = Attribute.objects.filter(linking=True, feature_type__in=_VARIANT_FEATURE_TYPES).order_by("pk")
     row = (
@@ -150,5 +151,7 @@ def _image_path(main_image: dict | None) -> str | None:
 
 
 def _money(price: ProductPrice | None) -> str | None:
+    if price is not None and price.is_only_for_verified_user:
+        return None
     value = None if price is None else (price.final_gross if price.final_gross is not None else price.final_price)
     return None if value is None else f"{value:.2f}"

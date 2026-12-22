@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Fix: the emails showed a price only for verified customers.** The alert and the signup email of a product whose
+  matrix price is flagged `is_only_for_verified_user` go out without a price, like those of a product that has none.
+  Before, anyone who left an address for such a product read the price. The price of another country is not shown
+  instead.
+
 ## 0.1.0 — 2026-11-29
 
 First version: requests, public API, consent, GDPR, restock check, alert and signup emails, retention.
